@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0610;
+  --color-panel: #160d20;
+  --color-pink: #f50a58;
+  --font-display: "Unbounded", sans-serif;
+  --font-body: "Manrope", sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+html {
+  background: var(--color-ink);
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--color-ink);
+  color: #f7eef4;
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+::selection {
+  background: #f50a58;
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #ff6b9c;
+  outline-offset: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--color-pink);
+  padding: 0.9rem 1.8rem;
+  color: #fff;
+  font-weight: 800;
+  transition: box-shadow 0.3s ease, transform 0.3s ease, background 0.3s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px #f50a5866;
+}
+
+.field {
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
+  background: #ffffff0d;
+  padding: 1rem;
+  color: #fff;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.field::placeholder {
+  color: #ffffff70;
+}
+
+.field:focus {
+  border-color: #f50a58;
+  background: #ffffff12;
+  outline: none;
+}
+
+.glow {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ffffff14;
+  border-radius: 24px;
+  background: var(--color-panel);
+}
+
+.glow::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(350px at var(--x, -500px) var(--y, -500px), #f50a5840, transparent 70%);
+  content: "";
+}
+
+.glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+}
+
+.portfolio-placeholder {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  overflow: hidden;
+  background: radial-gradient(circle at 75% 20%, #f50a5870, transparent 35%), linear-gradient(135deg, #3b1670, #160d20 65%, #0b0610);
+  padding: 1.5rem;
+}
+
+.portfolio-placeholder span {
+  color: #ffffff70;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+}
+
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  header nav {
+    gap: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
