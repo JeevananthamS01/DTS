@@ -1,599 +1,469 @@
-"use client";
+import * as T from "three";
+import { drawScreen } from "@/lib/monitorScreens";
 
-import { useFrame, useLoader } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import * as THREE from "three";
+type Opts = {
+  names: string[];
+  progress: () => number;
+  onCabin: (i: number | null) => void;
+  onCaption: (text: string) => void;
+  onOpen: (i: number) => void;
+  logoSrc: string;
+};
+type Key = [number, number, number, number, number, number, string];
 
-type SceneRef = React.MutableRefObject<{ value: number }>;
-type GateRef = React.MutableRefObject<boolean>;
+export function mountOffice(host: HTMLElement, o: Opts) {
+  // Keeps colours identical to the canvas preview (global three.js setting)
+  T.ColorManagement.enabled = false;
+  const R = new T.WebGLRenderer({ antialias: true });
+  R.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  R.outputColorSpace = T.SRGBColorSpace;
+  host.appendChild(R.domElement);
+  const S = new T.Scene();
+  S.background = new T.Color(0x0d0a08);
+  S.fog = new T.Fog(0x0d0a08, 14, 32);
+  const C = new T.PerspectiveCamera(58, 1, 0.05, 60);
 
-function Material({
-  color,
-  metalness = 0.2,
-  roughness = 0.55,
-  emissive,
-  emissiveIntensity = 0,
-}: {
-  color: string;
-  metalness?: number;
-  roughness?: number;
-  emissive?: string;
-  emissiveIntensity?: number;
-}) {
-  return (
-    <meshStandardMaterial
-      color={color}
-      metalness={metalness}
-      roughness={roughness}
-      emissive={emissive}
-      emissiveIntensity={emissiveIntensity}
-    />
-  );
-}
-
-function LightLine({
-  position,
-  rotation,
-  length = 4,
-  color = "#f4f2ef",
-  intensity = 1.5,
-}: {
-  position: [number, number, number];
-  rotation?: [number, number, number];
-  length?: number;
-  color?: string;
-  intensity?: number;
-}) {
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh>
-        <boxGeometry args={[0.035, 0.025, length]} />
-        <meshBasicMaterial color={color} />
-      </mesh>
-      <pointLight
-        position={[0, -0.08, 0]}
-        color={color}
-        intensity={intensity}
-        distance={5}
-      />
-    </group>
-  );
-}
-
-function WallPatterns() {
-  return (
-    <group>
-      {Array.from({ length: 7 }, (_, index) => (
-        <group key={index} position={[-4.1 + index * 1.36, 2.65, 7.15]}>
-          <mesh rotation={[0, 0, index % 2 ? 0.55 : -0.55]}>
-            <boxGeometry args={[0.035, 4.6, 0.035]} />
-            <meshBasicMaterial color="#d9dce5" />
-          </mesh>
-          <mesh
-            position={[0.27, 0, 0]}
-            rotation={[0, 0, index % 2 ? -0.55 : 0.55]}
-          >
-            <boxGeometry args={[0.025, 4.6, 0.025]} />
-            <meshBasicMaterial color="#777e8b" />
-          </mesh>
-          <pointLight
-            position={[0, 0, 0.18]}
-            color="#dce3f4"
-            intensity={0.22}
-            distance={2.2}
-          />
-        </group>
-      ))}
-      <LightLine position={[-4.7, 5.25, 7.1]} length={2.2} />
-      <LightLine position={[4.7, 5.25, 7.1]} length={2.2} />
-    </group>
-  );
-}
-
-function EntryDoor({
-  progressRef,
-  gateOpenRef,
-}: {
-  progressRef: SceneRef;
-  gateOpenRef: GateRef;
-}) {
-  const leaf = useRef<THREE.Group>(null);
-  const frameGlow = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame(() => {
-    const target = gateOpenRef.current ? 1 : 0;
-    const open =
-      THREE.MathUtils.smoothstep(target, 0, 1) *
-      THREE.MathUtils.smoothstep(progressRef.current.value, 0, 0.045);
-    if (leaf.current)
-      leaf.current.rotation.y = THREE.MathUtils.damp(
-        leaf.current.rotation.y,
-        open * 1.48,
-        4.5,
-        0.016,
-      );
-    if (frameGlow.current)
-      frameGlow.current.opacity = gateOpenRef.current ? 0.8 : 0.28;
-  });
-  return (
-    <group>
-      <mesh position={[-3.55, 1.7, 7.55]}>
-        <boxGeometry args={[4.7, 3.4, 0.42]} />
-        <Material color="#17191f" metalness={0.48} roughness={0.32} />
-      </mesh>
-      <mesh position={[3.55, 1.7, 7.55]}>
-        <boxGeometry args={[4.7, 3.4, 0.42]} />
-        <Material color="#17191f" metalness={0.48} roughness={0.32} />
-      </mesh>
-      <mesh position={[0, 3.35, 7.55]}>
-        <boxGeometry args={[2.45, 0.22, 0.42]} />
-        <Material color="#17191f" metalness={0.48} roughness={0.32} />
-      </mesh>
-      <mesh position={[-1.22, 1.62, 7.28]}>
-        <boxGeometry args={[0.07, 3.25, 0.1]} />
-        <meshBasicMaterial
-          ref={frameGlow}
-          color="#f4f2ef"
-          transparent
-          opacity={0.28}
-        />
-      </mesh>
-      <mesh position={[1.22, 1.62, 7.28]}>
-        <boxGeometry args={[0.07, 3.25, 0.1]} />
-        <meshBasicMaterial color="#f4f2ef" />
-      </mesh>
-      <group ref={leaf} position={[-1.16, 0, 7.25]}>
-        <mesh position={[1.16, 1.55, 0]} castShadow>
-          <boxGeometry args={[2.32, 3.1, 0.18]} />
-          <Material color="#101116" metalness={0.62} roughness={0.28} />
-        </mesh>
-        <mesh position={[1.16, 1.55, 0.105]}>
-          <boxGeometry args={[1.94, 2.72, 0.035]} />
-          <Material color="#1c1e25" metalness={0.45} roughness={0.3} />
-        </mesh>
-        {[0.55, 1.55, 2.55].map((y) => (
-          <mesh key={y} position={[1.16, y, 0.13]}>
-            <boxGeometry args={[1.72, 0.018, 0.018]} />
-            <meshBasicMaterial color="#5d626d" />
-          </mesh>
-        ))}
-        <mesh position={[1.92, 1.48, 0.19]}>
-          <boxGeometry args={[0.045, 0.42, 0.06]} />
-          <Material color="#c7cbd2" metalness={0.92} roughness={0.18} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-function DeskSetup({
-  position,
-  accent = "#f50a58",
-}: {
-  position: [number, number, number];
-  accent?: string;
-}) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.92, 0]} castShadow>
-        <boxGeometry args={[2.25, 0.12, 0.95]} />
-        <Material color="#171a21" metalness={0.7} roughness={0.28} />
-      </mesh>
-      {[-0.94, 0.94].map((x) => (
-        <mesh key={x} position={[x, 0.46, 0]}>
-          <boxGeometry args={[0.075, 0.9, 0.78]} />
-          <Material color="#717783" metalness={0.82} roughness={0.22} />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.56, -0.28]}>
-        <boxGeometry args={[1.08, 0.64, 0.075]} />
-        <Material color="#080a0f" metalness={0.55} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.56, -0.235]}>
-        <boxGeometry args={[0.96, 0.51, 0.012]} />
-        <meshBasicMaterial color="#17202b" />
-      </mesh>
-      <mesh position={[0, 1.56, -0.225]}>
-        <boxGeometry args={[0.035, 0.035, 0.01]} />
-        <meshBasicMaterial color={accent} />
-      </mesh>
-      <mesh position={[0, 0.48, 0.9]}>
-        <boxGeometry args={[0.72, 0.12, 0.72]} />
-        <Material color="#171a21" />
-      </mesh>
-      <mesh position={[0, 0.9, 1.22]}>
-        <boxGeometry args={[0.72, 0.72, 0.12]} />
-        <Material color="#20242d" />
-      </mesh>
-      <mesh position={[0, 0.06, 0.25]}>
-        <boxGeometry args={[0.12, 0.12, 0.12]} />
-        <meshBasicMaterial color={accent} />
-      </mesh>
-    </group>
-  );
-}
-
-function Cabin({
-  position,
-  index,
-  progressRef,
-}: {
-  position: [number, number, number];
-  index: number;
-  progressRef: SceneRef;
-}) {
-  const glow = useRef<THREE.PointLight>(null);
-  const accent = index % 2 === 0 ? "#f50a58" : "#d6e0f5";
-  useFrame(() => {
-    const start = 0.06 + index * 0.155;
-    const visible = THREE.MathUtils.smoothstep(
-      progressRef.current.value,
-      start,
-      start + 0.075,
-    );
-    if (glow.current) glow.current.intensity = visible * 2.1;
-  });
-  return (
-    <group position={position}>
-      <mesh position={[0, 2.45, 0]}>
-        <boxGeometry args={[3.55, 4.8, 3.25]} />
-        <meshPhysicalMaterial
-          color="#10141d"
-          roughness={0.16}
-          metalness={0.25}
-          transmission={0.34}
-          transparent
-          opacity={0.23}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh position={[0, 0.035, 0]}>
-        <boxGeometry args={[3.6, 0.07, 3.3]} />
-        <Material color="#252a34" metalness={0.72} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 4.8, 0]}>
-        <boxGeometry args={[3.6, 0.055, 3.3]} />
-        <meshBasicMaterial color="#cbd2df" />
-      </mesh>
-      <mesh position={[-1.72, 2.4, 0]}>
-        <boxGeometry args={[0.045, 4.8, 3.25]} />
-        <meshBasicMaterial color="#d5dce8" />
-      </mesh>
-      <mesh position={[1.72, 2.4, 0]}>
-        <boxGeometry args={[0.045, 4.8, 3.25]} />
-        <meshBasicMaterial color="#d5dce8" />
-      </mesh>
-      <mesh position={[0, 4.65, 0]}>
-        <boxGeometry args={[3.2, 0.025, 0.035]} />
-        <meshBasicMaterial color={accent} />
-      </mesh>
-      <DeskSetup position={[0, 0, -0.35]} accent={accent} />
-      <pointLight
-        ref={glow}
-        position={[0, 3.9, 0]}
-        color={accent}
-        intensity={0}
-        distance={6}
-      />
-      <mesh position={[0, 0.1, 1.55]}>
-        <boxGeometry args={[0.5, 0.12, 0.06]} />
-        <meshBasicMaterial color="#dce3ed" />
-      </mesh>
-    </group>
-  );
-}
-
-function GlassStudioDoor({ progressRef }: { progressRef: SceneRef }) {
-  const door = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const open = THREE.MathUtils.smoothstep(
-      progressRef.current.value,
-      0.79,
-      0.88,
-    );
-    if (door.current)
-      door.current.rotation.y = THREE.MathUtils.damp(
-        door.current.rotation.y,
-        open * -1.22,
-        3.5,
-        0.016,
-      );
-  });
-  return (
-    <group position={[0, 0, -18]}>
-      <mesh position={[-3.6, 2.6, 0]}>
-        <boxGeometry args={[0.08, 5.2, 0.12]} />
-        <meshBasicMaterial color="#c9d3e2" />
-      </mesh>
-      <mesh position={[3.6, 2.6, 0]}>
-        <boxGeometry args={[0.08, 5.2, 0.12]} />
-        <meshBasicMaterial color="#c9d3e2" />
-      </mesh>
-      <mesh position={[0, 5.2, 0]}>
-        <boxGeometry args={[7.2, 0.07, 0.12]} />
-        <meshBasicMaterial color="#c9d3e2" />
-      </mesh>
-      <group ref={door} position={[-1.7, 0, 0.04]}>
-        <mesh position={[1.7, 2.55, 0]}>
-          <boxGeometry args={[3.4, 5.1, 0.055]} />
-          <meshPhysicalMaterial
-            color="#9ba8bc"
-            roughness={0.08}
-            metalness={0.12}
-            transmission={0.78}
-            transparent
-            opacity={0.34}
-          />
-        </mesh>
-        <mesh position={[3.05, 2.5, 0.06]}>
-          <boxGeometry args={[0.035, 0.8, 0.06]} />
-          <Material color="#d5dce8" metalness={0.9} roughness={0.16} />
-        </mesh>
-      </group>
-      <LightLine
-        position={[-3.45, 4.95, 0.15]}
-        length={4.9}
-        color="#f2f4fa"
-        intensity={1.1}
-      />
-      <LightLine
-        position={[3.45, 4.95, 0.15]}
-        length={4.9}
-        color="#f2f4fa"
-        intensity={1.1}
-      />
-    </group>
-  );
-}
-
-function GraniteLogoWall({ logoRevealRef }: { logoRevealRef: SceneRef }) {
-  const texture = useLoader(THREE.TextureLoader, "/dts-logo.webp");
-  const logoMaterial = useMemo(() => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
-    return new THREE.MeshBasicMaterial({
-      map: texture,
+  const std = (color: number, roughness = 0.7, metalness = 0.1) =>
+    new T.MeshStandardMaterial({ color, roughness, metalness });
+  const glow = (color: number) => new T.MeshBasicMaterial({ color });
+  const M = {
+    wall: std(0x241c17),
+    slat: std(0x17110e),
+    floor: std(0x5a4b42, 0.35, 0.3),
+    wood: std(0x8a6344, 0.5),
+    black: std(0x111012, 0.4, 0.5),
+    metal: std(0xb9ada0, 0.25, 0.8),
+    leaf: std(0x3f6b2a, 0.8),
+    warm: glow(0xffd29a),
+    white: std(0xeeeae4, 0.4),
+    key: std(0x3a373c, 0.5, 0.3),
+    led: glow(0x7fd8ff),
+    glass: new T.MeshStandardMaterial({
+      color: 0x9fb4bd,
       transparent: true,
-      toneMapped: false,
-      opacity: 0,
-    });
-  }, [texture]);
-  const wallGlow = useRef<THREE.PointLight>(null);
-  const edgeMaterial = useRef<THREE.MeshStandardMaterial>(null);
-  useFrame(() => {
-    const reveal = THREE.MathUtils.smoothstep(
-      logoRevealRef.current.value,
-      0,
-      1,
+      opacity: 0.12,
+      roughness: 0.05,
+      metalness: 0.6,
+      depthWrite: false,
+    }),
+  };
+  const add = (
+    g: T.BufferGeometry,
+    m: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    p: T.Object3D = S,
+  ) => {
+    const mesh = new T.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    p.add(mesh);
+    return mesh;
+  };
+  const box = (
+    w: number,
+    h: number,
+    d: number,
+    m: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    p?: T.Object3D,
+  ) => add(new T.BoxGeometry(w, h, d), m, x, y, z, p);
+  const ball = (r: number, m: T.Material, x: number, y: number, z: number) =>
+    add(new T.SphereGeometry(r, 18, 14), m, x, y, z);
+  const cyl = (
+    a: number,
+    b: number,
+    h: number,
+    m: T.Material,
+    x: number,
+    y: number,
+    z: number,
+  ) => add(new T.CylinderGeometry(a, b, h, 18), m, x, y, z);
+  const lamp = (
+    color: number,
+    intensity: number,
+    dist: number,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
+    const l = new T.PointLight(color, intensity, dist, 2);
+    l.position.set(x, y, z);
+    S.add(l);
+    return l;
+  };
+  const textTex = (
+    w: number,
+    h: number,
+    draw: (g: CanvasRenderingContext2D) => void,
+  ) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d")!);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  const sign = (
+    map: T.Texture,
+    w: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    ry = 0,
+    p?: T.Object3D,
+  ) => {
+    const mesh = add(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map, transparent: true, fog: false }),
+      x,
+      y,
+      z,
+      p,
     );
-    logoMaterial.opacity = reveal;
-    if (wallGlow.current) wallGlow.current.intensity = reveal * 8;
-    if (edgeMaterial.current)
-      edgeMaterial.current.emissiveIntensity = reveal * 0.55;
-  });
-  return (
-    <group position={[0, 3.1, -27.2]}>
-      <mesh position={[0, 0, -0.18]}>
-        <boxGeometry args={[10.5, 6.2, 0.45]} />
-        <meshStandardMaterial
-          color="#24252b"
-          metalness={0.38}
-          roughness={0.3}
-        />
-      </mesh>
-      {Array.from({ length: 11 }, (_, i) => (
-        <mesh key={i} position={[-4.8 + i * 0.96, 0, 0.055]}>
-          <boxGeometry args={[0.018, 5.8, 0.018]} />
-          <meshBasicMaterial color="#555861" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[6.9, 2.9, 0.12]} />
-        <meshStandardMaterial
-          ref={edgeMaterial}
-          color="#17191f"
-          metalness={0.8}
-          roughness={0.2}
-          emissive="#f50a58"
-          emissiveIntensity={0}
-        />
-      </mesh>
-      <mesh position={[0, 0, 0.17]}>
-        <planeGeometry args={[5.6, 2.02]} />
-        <primitive object={logoMaterial} attach="material" />
-      </mesh>
-      <mesh position={[0, -1.85, 0.08]}>
-        <boxGeometry args={[7.4, 0.035, 0.04]} />
-        <meshBasicMaterial color="#f50a58" />
-      </mesh>
-      <pointLight
-        ref={wallGlow}
-        position={[0, 0, 1.1]}
-        color="#f50a58"
-        intensity={0}
-        distance={11}
-      />
-      <LightLine
-        position={[-4.1, 2.45, 0.2]}
-        length={5.4}
-        color="#f4f2ef"
-        intensity={1.6}
-      />
-      <LightLine
-        position={[4.1, 2.45, 0.2]}
-        length={5.4}
-        color="#f4f2ef"
-        intensity={1.6}
-      />
-    </group>
-  );
-}
+    mesh.rotation.y = ry;
+    return mesh;
+  };
+  const plant = (x: number, z: number, y = 0, s = 1) => {
+    cyl(0.17 * s, 0.13 * s, 0.6 * s, M.black, x, y + 0.3 * s, z);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4,
+        r = 0.17 * s * ((i % 3) * 0.6 + 0.4);
+      const leaf = ball(
+        0.11 * s,
+        M.leaf,
+        x + Math.cos(a) * r,
+        y + (0.65 + i * 0.018) * s,
+        z + Math.sin(a) * r,
+      );
+      leaf.scale.set(1, 0.25, 0.55);
+      leaf.rotation.set(0.5, a, 0.4);
+    }
+  };
 
-function RoomArchitecture({
-  progressRef,
-  gateOpenRef,
-  logoRevealRef,
-}: {
-  progressRef: SceneRef;
-  gateOpenRef: GateRef;
-  logoRevealRef: SceneRef;
-}) {
-  const ceilingLight = useRef<THREE.PointLight>(null);
-  useFrame(() => {
-    const p = progressRef.current.value;
-    if (ceilingLight.current)
-      ceilingLight.current.intensity =
-        1.2 + THREE.MathUtils.smoothstep(p, 0.05, 0.7) * 2.2;
-  });
-  const cabins: [number, number, number][] = [
-    [-2.55, 0, 2.2],
-    [2.55, 0, -2.4],
-    [-2.55, 0, -7.1],
-    [2.55, 0, -11.8],
+  const keyGeo = new T.BoxGeometry(0.038, 0.014, 0.038);
+  const fanGeo = new T.TorusGeometry(0.075, 0.009, 8, 32);
+
+  const screenTex = (i: number) =>
+    textTex(1024, 640, (g) => drawScreen(g, i, 8));
+
+  // corridor
+  box(5, 0.1, 26, M.floor, 0, -0.05, -8);
+  box(5, 0.1, 26, M.slat, 0, 3.25, -8);
+  for (let z = 4; z > -20; z -= 0.35) box(3, 0.04, 0.12, M.wood, 0, 3.18, z);
+  for (const x of [-1.6, 1.6]) box(0.05, 0.03, 24, M.warm, x, 3.17, -8);
+  for (const x of [-2.45, 2.45]) box(0.06, 0.03, 24, M.warm, x, 0.02, -8);
+  for (const s of [-1, 1])
+    for (const [a, b] of [
+      [0, -2],
+      [-8, -10],
+      [-16, -20],
+    ]) {
+      box(0.1, 3.2, a - b, M.wall, s * 2.55, 1.6, (a + b) / 2);
+      for (let z = a - 0.1; z > b; z -= 0.18)
+        box(0.05, 3.2, 0.07, M.slat, s * 2.48, 1.6, z);
+    }
+
+  // cabins in tour order: front left, back left, back right, front right
+  const cabins: [number, number][] = [
+    [-1, -5],
+    [-1, -13],
+    [1, -13],
+    [1, -5],
   ];
-  return (
-    <group>
-      <mesh position={[0, -0.18, -8]} receiveShadow>
-        <boxGeometry args={[13.5, 0.35, 36]} />
-        <Material color="#15171e" metalness={0.55} roughness={0.25} />
-      </mesh>
-      <mesh position={[0, 5.9, -8]}>
-        <boxGeometry args={[13.5, 0.25, 36]} />
-        <Material color="#101116" metalness={0.32} roughness={0.5} />
-      </mesh>
-      <mesh position={[-6.75, 2.8, -8]}>
-        <boxGeometry args={[0.22, 5.8, 36]} />
-        <Material color="#20232b" metalness={0.45} roughness={0.34} />
-      </mesh>
-      <mesh position={[6.75, 2.8, -8]}>
-        <boxGeometry args={[0.22, 5.8, 36]} />
-        <Material color="#20232b" metalness={0.45} roughness={0.34} />
-      </mesh>
-      <mesh position={[0, 2.8, -26]}>
-        <boxGeometry args={[13.5, 5.8, 0.35]} />
-        <Material color="#22242b" metalness={0.58} roughness={0.32} />
-      </mesh>
-      <LightLine
-        position={[-5.9, 5.45, -7]}
-        length={29}
-        color="#f1eee9"
-        intensity={2.4}
-      />
-      <LightLine
-        position={[5.9, 5.45, -7]}
-        length={29}
-        color="#f1eee9"
-        intensity={2.4}
-      />
-      {[-3.7, 0, 3.7].map((x, i) => (
-        <LightLine
-          key={x}
-          position={[x, 5.5, -6]}
-          length={22}
-          color={i === 1 ? "#f50a58" : "#dce3ed"}
-          intensity={1.5}
-        />
-      ))}
-      {[-4.8, 4.8].map((x) => (
-        <mesh key={x} position={[x, 2.7, -7]}>
-          <boxGeometry args={[0.045, 5.3, 29]} />
-          <meshBasicMaterial color="#5d6470" />
-        </mesh>
-      ))}
-      <EntryDoor progressRef={progressRef} gateOpenRef={gateOpenRef} />
-      <WallPatterns />
-      {cabins.map((position, index) => (
-        <Cabin
-          key={index}
-          position={position}
-          index={index}
-          progressRef={progressRef}
-        />
-      ))}
-      <GlassStudioDoor progressRef={progressRef} />
-      <mesh position={[0, 2.7, -22.2]}>
-        <boxGeometry args={[10.5, 5.3, 0.08]} />
-        <meshPhysicalMaterial
-          color="#141923"
-          roughness={0.12}
-          metalness={0.15}
-          transmission={0.55}
-          transparent
-          opacity={0.2}
-        />
-      </mesh>
-      <GraniteLogoWall logoRevealRef={logoRevealRef} />
-      <pointLight
-        ref={ceilingLight}
-        position={[0, 5.2, -6]}
-        color="#e9e6e2"
-        intensity={1.2}
-        distance={28}
-      />
-      <pointLight
-        position={[0, 3.7, 7]}
-        color="#f50a58"
-        intensity={0.45}
-        distance={8}
-      />
-    </group>
-  );
-}
-
-export function OfficeScene({
-  progressRef,
-  gateOpenRef,
-  logoRevealRef,
-}: {
-  progressRef: SceneRef;
-  gateOpenRef: GateRef;
-  logoRevealRef: SceneRef;
-}) {
-  const cameraTarget = useRef(new THREE.Vector3());
-  const lookTarget = useRef(new THREE.Vector3());
-  useFrame(({ camera }, delta) => {
-    const p = THREE.MathUtils.clamp(progressRef.current.value, 0, 1);
-    const points = [
-      { z: 13.5, x: 0, y: 1.7, lookZ: 6.4 },
-      { z: 4.5, x: 0, y: 1.75, lookZ: -1.2 },
-      { z: 0.2, x: -2.1, y: 1.72, lookZ: -3.2 },
-      { z: -4.1, x: 2.0, y: 1.72, lookZ: -7.5 },
-      { z: -8.7, x: -2.0, y: 1.72, lookZ: -12 },
-      { z: -13.1, x: 2.0, y: 1.72, lookZ: -16 },
-      { z: -17.1, x: 0, y: 1.78, lookZ: -19.8 },
-      { z: -21.2, x: 0, y: 1.82, lookZ: -25.8 },
-      { z: -23.2, x: 0, y: 1.82, lookZ: -27.1 },
-    ];
-    const scaled = p * (points.length - 1);
-    const index = Math.min(Math.floor(scaled), points.length - 2);
-    const blend = THREE.MathUtils.smoothstep(scaled - index, 0, 1);
-    const a = points[index];
-    const b = points[index + 1];
-    const x = THREE.MathUtils.lerp(a.x, b.x, blend);
-    const y = THREE.MathUtils.lerp(a.y, b.y, blend);
-    const z = THREE.MathUtils.lerp(a.z, b.z, blend);
-    const lookZ = THREE.MathUtils.lerp(a.lookZ, b.lookZ, blend);
-    camera.position.lerp(
-      cameraTarget.current.set(x, y, z),
-      1 - Math.exp(-delta * 4.5),
+  const doors: { door: T.Mesh; s: number; z: number }[] = [];
+  const screens: T.Mesh[] = [];
+  cabins.forEach(([s, z], i) => {
+    box(4, 0.1, 6, M.slat, s * 4.5, -0.04, z);
+    box(4, 0.1, 6, M.wall, s * 4.5, 3.25, z);
+    box(0.1, 3.2, 6, M.wall, s * 6.5, 1.6, z);
+    for (const d of [-3, 3]) box(4, 3.2, 0.08, M.wall, s * 4.5, 1.6, z + d);
+    for (const d of [-1.85, 1.85]) {
+      box(0.03, 3.2, 2.3, M.glass, s * 2.5, 1.6, z + d);
+      for (const e of [-1.15, 1.15])
+        box(0.08, 3.2, 0.06, M.black, s * 2.5, 1.6, z + d + e);
+    }
+    box(0.1, 0.5, 1.4, M.black, s * 2.5, 2.95, z);
+    const door = box(0.06, 2.7, 1.38, M.black, s * 2.62, 1.35, z);
+    box(0.05, 0.9, 0.04, M.metal, -s * 0.06, 0, -0.5, door);
+    doors.push({ door, s, z });
+    sign(
+      textTex(256, 256, (g) => {
+        g.fillStyle = "#ffd29a";
+        g.font = "300 120px system-ui";
+        g.textAlign = "center";
+        g.fillText(`0${i + 1}`, 128, 150);
+        g.fillRect(80, 185, 96, 7);
+      }),
+      0.6,
+      0.6,
+      -s * 0.04,
+      0.6,
+      0,
+      (-s * Math.PI) / 2,
+      door,
     );
-    camera.lookAt(lookTarget.current.set(x * 0.25, 2.35, lookZ));
+
+    for (const y of [1.5, 2.2]) {
+      box(0.4, 0.05, 3.4, M.wood, s * 6.25, y, z);
+      box(0.02, 0.02, 3.4, M.warm, s * 6.08, y - 0.04, z);
+    }
+    for (let k = 0; k < 7; k++)
+      box(
+        0.25,
+        0.4,
+        0.07,
+        k % 2 ? M.white : M.black,
+        s * 6.25,
+        1.73,
+        z + 0.6 + k * 0.09,
+      );
+    plant(s * 6.2, z - 1, 2.22, 0.55);
+
+    const dx = s * 5.1,
+      dz = z - 0.5,
+      px = dx - s * 0.1,
+      pz = dz + 0.7;
+    box(1, 0.06, 2, M.wood, dx, 0.78, dz);
+    for (const d of [-0.9, 0.9])
+      box(0.85, 0.76, 0.06, M.black, dx, 0.39, dz + d);
+    // monitor: thin bezel, neck and base
+    const mz = dz - 0.2;
+    box(0.04, 0.86, 1.34, M.black, s * 5.3, 1.36, mz);
+    box(0.05, 0.36, 0.1, M.metal, s * 5.34, 0.99, mz);
+    box(0.28, 0.02, 0.42, M.metal, s * 5.31, 0.82, mz);
+    screens.push(
+      sign(screenTex(i), 1.28, 0.8, s * 5.275, 1.36, mz, (-s * Math.PI) / 2),
+    );
+
+    // desk mat, keyboard with keys, mouse
+    box(0.42, 0.006, 1.35, M.slat, s * 4.83, 0.813, mz + s * 0.12);
+    box(0.24, 0.028, 0.72, M.black, s * 4.83, 0.83, mz);
+    for (let row = 0; row < 4; row++)
+      for (let col = 0; col < 14; col++)
+        add(
+          keyGeo,
+          M.key,
+          s * (4.755 + row * 0.05),
+          0.85,
+          mz - 0.32 + col * 0.049,
+        );
+    box(0.035, 0.014, 0.26, M.key, s * 4.72, 0.848, mz);
+    const mouse = ball(0.06, M.black, s * 4.83, 0.84, mz + s * 0.53);
+    mouse.scale.set(1.3, 0.55, 0.85);
+    box(0.035, 0.008, 0.012, M.led, s * 4.8, 0.873, mz + s * 0.53);
+
+    // CPU tower under the desk, with fans and LED strip facing the camera
+    const cz = z + 0.15;
+    box(0.55, 0.6, 0.27, M.black, s * 4.98, 0.31, cz);
+    box(0.012, 0.52, 0.015, M.led, s * 4.7, 0.31, cz - 0.11);
+    for (const y of [0.19, 0.42])
+      add(fanGeo, M.led, s * 4.7, y, cz + 0.015).rotation.y = Math.PI / 2;
+
+    // chair, turned aside so it does not block the screen
+    box(0.55, 0.09, 0.55, M.black, s * 4.3, 0.5, z - 1.95);
+    box(0.55, 0.75, 0.09, M.black, s * 4.3, 0.95, z - 2.22);
+    cyl(0.04, 0.04, 0.45, M.metal, s * 4.3, 0.25, z - 1.95);
+    cyl(0.28, 0.3, 0.04, M.black, s * 4.3, 0.04, z - 1.95);
+    cyl(0.07, 0.06, 0.15, M.white, s * 5.0, 0.89, z - 1.4);
+
+    if (i === 0) {
+      ball(0.26, M.glass, px, 1.07, pz);
+      cyl(0.19, 0.19, 0.04, M.white, px, 0.85, pz);
+      for (let k = 0; k < 3; k++)
+        ball(
+          0.04,
+          glow(0xff8a1f),
+          px,
+          1 + k * 0.07,
+          pz - 0.09 + k * 0.09,
+        ).scale.set(0.7, 0.7, 1.5);
+    }
+    if (i === 1) {
+      box(0.04, 1.1, 1.8, M.white, s * 6.4, 1.7, z - 2);
+      [0xffd966, 0xff9f80, 0x8fd3ff].forEach((c, k) =>
+        box(0.02, 0.18, 0.18, glow(c), s * 6.36, 1.9, z - 2.4 + k * 0.4),
+      );
+    }
+    if (i === 2) plant(s * 5.9, z + 1.7, 0, 1.4);
+    if (i === 3) {
+      ball(0.18, glow(0xffc46b), px, 1.02, pz);
+      cyl(0.14, 0.16, 0.06, M.black, px, 0.84, pz);
+    }
+    box(0.3, 0.14, 1.6, M.black, dx, 2.45, dz);
+    box(0.24, 0.02, 1.5, M.warm, dx, 2.37, dz);
+    lamp(0xffc98a, 6, 8, s * 4.3, 2.4, z);
   });
-  return (
-    <>
-      <color attach="background" args={["#08090d"]} />
-      <fog attach="fog" args={["#08090d", 20, 43]} />
-      <ambientLight intensity={0.42} color="#cbd0dc" />
-      <directionalLight
-        position={[-5, 8, 8]}
-        intensity={1.35}
-        color="#f0e9e1"
-        castShadow
-      />
-      <RoomArchitecture
-        progressRef={progressRef}
-        gateOpenRef={gateOpenRef}
-        logoRevealRef={logoRevealRef}
-      />
-    </>
+
+  // logo wall
+  box(5, 3.2, 0.1, std(0x141211, 0.75, 0.15), 0, 1.6, -20);
+  box(4, 1, 0.3, M.slat, 0, 0.5, -19.8);
+  box(4, 0.02, 0.02, glow(0x9a7650), 0, 1.02, -19.63);
+  for (const x of [-2.1, 2.1]) plant(x, -19.4, 0, 1.2);
+  const logo = textTex(1024, 512, () => {});
+  const g = (logo.image as HTMLCanvasElement).getContext("2d")!;
+  const caption = () => {
+    g.textAlign = "center";
+    g.fillStyle = "#fff";
+    g.font = "600 52px Arial";
+    g.fillText("DAZZLE TECH SOLUTIONS", 512, 440);
+  };
+  caption();
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(700 / img.width, 320 / img.height);
+    g.drawImage(
+      img,
+      512 - (img.width * k) / 2,
+      200 - (img.height * k) / 2,
+      img.width * k,
+      img.height * k,
+    );
+    logo.needsUpdate = true;
+  };
+  img.src = o.logoSrc;
+  sign(logo, 3.8, 1.9, 0, 2, -19.9);
+  const spot = lamp(0xffe2b8, 0, 7, 0, 2.8, -18.6);
+
+  // main door
+  for (const s of [-1, 1]) box(1, 3.2, 0.2, M.wall, s * 2.05, 1.6, 0);
+  box(3.1, 0.4, 0.2, M.wall, 0, 3.05, 0);
+  const main = [-1, 1].map((s) => {
+    const h = new T.Group();
+    h.position.set(s * 1.55, 0, 0);
+    S.add(h);
+    box(1.54, 2.85, 0.1, M.black, -s * 0.775, 1.42, 0, h);
+    box(0.05, 1.3, 0.07, M.metal, -s * 1.38, 1.35, 0.1, h);
+    box(0.03, 2.85, 0.02, M.warm, -s * 0.08, 1.42, 0.06, h);
+    return { h, s };
+  });
+  S.add(new T.HemisphereLight(0xfff0dd, 0x1a1210, 1.7));
+  for (const z of [3, -2, -9]) lamp(0xffd6a0, 5, 9, 0, 2.8, z);
+  lamp(0xffd6a0, 2, 9, 0, 2.8, -16);
+
+  // camera path: progress, x, z, lookX, lookY, lookZ, caption
+  const K: Key[] = [
+    [0, 0, 5.5, 0, 1.5, 0, "Scroll to open the door"],
+    [0.06, 0, 5, 0, 1.5, 0, "Scroll to open the door"],
+    [0.13, 0, -1, 0, 1.5, -20, "Welcome to DTS"],
+  ];
+  let p = 0.13;
+  cabins.forEach(([s, z], i) => {
+    const cap = `Cabin 0${i + 1}: ${o.names[i]}`;
+    K.push(
+      [p + 0.05, 0, z, s * 5, 1.3, z, cap],
+      [p + 0.1, s * 3.1, z + 0.3, s * 6, 1.05, z - 0.6, cap],
+      [p + 0.14, s * 3.1, z + 0.3, s * 6, 1.05, z - 0.6, cap],
+      [p + 0.175, 0, z, 0, 1.45, i === 1 ? -20 : z - (i > 1 ? -6 : 6), cap],
+    );
+    p += 0.175;
+  });
+  K.push(
+    [0.86, 0, -5, -5, 1.5, -5, "Back to the center"],
+    [0.91, 0, -7, 0, 1.7, -20, "Back to the center"],
+    [0.97, 0, -16, 0, 1.85, -20, ""],
+    [1, 0, -16, 0, 1.85, -20, ""],
   );
+
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const look = new T.Vector3();
+  let cur = 0,
+    active: number | null = null,
+    text = "",
+    frame = -1;
+
+  const resize = () => {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    R.setSize(w, h);
+    C.aspect = w / h;
+    C.fov = C.aspect < 1 ? 82 : 58;
+    C.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+
+  const ray = new T.Raycaster();
+  const click = (e: MouseEvent) => {
+    if (active === null) return;
+    const r = R.domElement.getBoundingClientRect();
+    ray.setFromCamera(
+      new T.Vector2(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        1 - ((e.clientY - r.top) / r.height) * 2,
+      ),
+      C,
+    );
+    if (ray.intersectObject(screens[active]).length) o.onOpen(active);
+  };
+  R.domElement.addEventListener("click", click);
+
+  R.setAnimationLoop(() => {
+    cur += (clamp(o.progress()) - cur) * (still ? 1 : 0.08);
+    let i = 0;
+    while (i < K.length - 2 && cur > K[i + 1][0]) i++;
+    const a = K[i],
+      b = K[i + 1];
+    const t = ease(clamp((cur - a[0]) / (b[0] - a[0])));
+    const m = (j: 1 | 2 | 3 | 4 | 5) => a[j] + (b[j] - a[j]) * t;
+    C.position.set(m(1), 1.6, m(2));
+    C.lookAt(look.set(m(3), m(4), m(5)));
+    const open = ease(clamp((cur - 0.02) / 0.09));
+    main.forEach(({ h, s }) => (h.rotation.y = -s * open * 1.7));
+    doors.forEach(({ door, s, z }) => {
+      door.position.z =
+        z +
+        ease(
+          clamp(2.6 - Math.hypot(C.position.x - s * 2.5, C.position.z - z)),
+        ) *
+          1.45;
+    });
+    const found = cabins.findIndex(
+      ([s, z]) =>
+        Math.abs(C.position.x) > 2.6 &&
+        Math.sign(C.position.x) === s &&
+        Math.abs(z - C.position.z) < 3,
+    );
+    const next = found < 0 ? null : found;
+    if (next !== active) o.onCabin((active = next));
+    const label = (t < 0.5 ? a : b)[6];
+    if (label !== text) o.onCaption((text = label));
+    spot.intensity = ease(clamp((cur - 0.9) / 0.07)) * 2;
+    const tick = still ? 8 : Math.floor(performance.now() / 350);
+    if (active !== null && tick !== frame) {
+      frame = tick;
+      const map = (screens[active].material as T.MeshBasicMaterial)
+        .map as T.CanvasTexture;
+      drawScreen(
+        (map.image as HTMLCanvasElement).getContext("2d")!,
+        active,
+        tick,
+      );
+      map.needsUpdate = true;
+    }
+    R.render(S, C);
+  });
+
+  return () => {
+    R.setAnimationLoop(null);
+    observer.disconnect();
+    R.domElement.removeEventListener("click", click);
+    S.traverse((obj) => {
+      if (!(obj instanceof T.Mesh)) return;
+      obj.geometry.dispose();
+      const mat = obj.material as T.MeshBasicMaterial;
+      mat.map?.dispose();
+      mat.dispose();
+    });
+    R.dispose();
+    R.domElement.remove();
+  };
 }

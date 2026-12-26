@@ -1,27 +1,24 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
+import { Suspense } from "react";
 import { OfficeScene } from "@/components/three/cinematic/OfficeScene";
 
-type SceneRef = React.MutableRefObject<{ value: number }>;
+type MutableNumber = React.MutableRefObject<{ value: number }>;
 
-export function OfficeCanvas({
-  progressRef,
-  gateOpenRef,
-  logoRevealRef,
-}: {
-  progressRef: SceneRef;
-  gateOpenRef: React.MutableRefObject<boolean>;
-  logoRevealRef: SceneRef;
-}) {
+export function OfficeCanvas({ progressRef }: { progressRef: MutableNumber }) {
   return (
     <Canvas
-      camera={{ position: [0, 1.7, 13.5], fov: 47, near: 0.1, far: 100 }}
-      dpr={[1, 1.35]}
+      camera={{ position: [0, 1.68, 8.8], fov: 48, near: 0.1, far: 110 }}
+      dpr={[1, 1.25]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       shadows
+      performance={{ min: 0.65 }}
+      className="!absolute inset-0"
     >
-      <OfficeScene progressRef={progressRef} gateOpenRef={gateOpenRef} logoRevealRef={logoRevealRef} />
+      <Suspense fallback={null}>
+        <OfficeScene progressRef={progressRef} />
+      </Suspense>
     </Canvas>
   );
 }
