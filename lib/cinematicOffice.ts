@@ -3,38 +3,63 @@ export type OfficeCabin = {
   title: string;
   description: string;
   href: string;
-  work?: { title: string; image: string }[];
+  work?: {
+    title: string;
+    image: string;
+    teamMember?: string;
+  }[];
 };
-
 export const officeCabins: OfficeCabin[] = [
   {
     id: "01",
     title: "Digital Marketing",
     description: "We plan and execute search, social and performance campaigns that connect brands with the right audience and turn attention into measurable enquiries.",
-    href: "/seo-company-in-coimbatore/",
+    href: "/digital-marketing",
   },
   {
     id: "02",
     title: "Graphic Designing",
-    description: "Brand identities, campaign creatives, posters and visual systems designed to make businesses recognisable and memorable.",
-    href: "/graphic-design-company-in-coimbatore/",
+    description:
+      "Brand identities, campaign creatives, posters and visual systems designed to make businesses recognisable and memorable.",
+    href: "/graphic-design",
     work: [
-      { title: "Campaign creatives", image: "/images/office-work/creative-01.webp" },
-      { title: "Brand identity", image: "/images/office-work/creative-02.webp" },
-      { title: "Poster design", image: "/images/office-work/creative-03.webp" },
-      { title: "Packaging design", image: "/images/office-work/creative-04.webp" },
+      {
+        title: "Logo Design",
+        image: "/logo/logo-2.jpg",
+        teamMember: "Bala Vignesh",
+      },
+      {
+        title: "Broucher design",
+        image: "/flyers/flyers.png",
+        teamMember: "Subhash",
+      },
+      {
+        title: "Poster design",
+        image: "/images/office-work/creative-03.webp",
+        teamMember: "Member Name 3",
+      },
+      {
+        title: "Packaging design",
+        image: "/packages/package-1.png",
+        teamMember: "Member Name 4",
+      },
+      {
+        title: "Visiting Card Design",
+        image: "/visiting-card/card-1.jpeg",
+        teamMember: "Member Name 4",
+      },
     ],
   },
   {
     id: "03",
     title: "Website Development",
     description: "Responsive websites and digital platforms built with thoughtful user experience, reliable engineering and performance in mind.",
-    href: "/web-design-company-in-coimbatore/",
+    href: "/web-design",
     work: [
-      { title: "Business websites", image: "/images/office-work/web-01.webp" },
-      { title: "E-commerce", image: "/images/office-work/web-02.webp" },
-      { title: "Landing pages", image: "/images/office-work/web-03.webp" },
-      { title: "Web applications", image: "/images/office-work/web-04.webp" },
+      { title: "E-commerce", image: "/proj/proj-1.webp" },
+      { title: "Dynamic websites", image: "/proj/proj-2.webp" },
+      { title: "Landing pages", image: "/proj/proj-3.jpg" },
+      { title: "E-commerce", image: "/proj/proj-4.webp" },
     ],
   },
   {

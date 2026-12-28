@@ -1,24 +1,51 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { Suspense } from "react";
-import { OfficeScene } from "@/components/three/cinematic/OfficeScene";
+import { useEffect, useRef } from "react";
+import { officeCabins } from "@/lib/cinematicOffice";
+import { mountOffice } from "./OfficeScene";
 
-type MutableNumber = React.MutableRefObject<{ value: number }>;
+type OfficeCanvasProps = {
+  choice: number | null; // 0-3 cabin, 4 logo wall, null corridor
+  progress: () => number;
+  onInside: (inside: boolean) => void;
+  onCabin: (index: number | null) => void;
+  onCaption: (text: string) => void;
+  onOpen: (index: number) => void;
+};
 
-export function OfficeCanvas({ progressRef }: { progressRef: MutableNumber }) {
-  return (
-    <Canvas
-      camera={{ position: [0, 1.68, 8.8], fov: 48, near: 0.1, far: 110 }}
-      dpr={[1, 1.25]}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-      shadows
-      performance={{ min: 0.65 }}
-      className="!absolute inset-0"
-    >
-      <Suspense fallback={null}>
-        <OfficeScene progressRef={progressRef} />
-      </Suspense>
-    </Canvas>
-  );
+export function OfficeCanvas(props: OfficeCanvasProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const officeRef = useRef<ReturnType<typeof mountOffice> | null>(null);
+  const propsRef = useRef(props);
+
+  useEffect(() => {
+    propsRef.current = props;
+  });
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const office = mountOffice(host, {
+      names: officeCabins.map((cabin) => cabin.title),
+      logoSrc: "/dts-logo.webp",
+      progress: () => propsRef.current.progress(),
+      onInside: (inside) => propsRef.current.onInside(inside),
+      onCabin: (index) => propsRef.current.onCabin(index),
+      onCaption: (text) => propsRef.current.onCaption(text),
+      onOpen: (index) => propsRef.current.onOpen(index),
+    });
+    officeRef.current = office;
+
+    return () => {
+      office.destroy();
+      officeRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    officeRef.current?.go(props.choice);
+  }, [props.choice]);
+
+  return <div ref={hostRef} className="absolute inset-0 overflow-hidden" />;
 }

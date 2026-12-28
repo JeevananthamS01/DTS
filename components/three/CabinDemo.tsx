@@ -175,10 +175,9 @@ export function CabinDemo({
         <>
           <div className="grid grid-cols-2 gap-2 p-3">
             {[
-              "You",
-              "Sample client A",
-              "Marketing lead",
-              "Sample client B",
+              "Vimal(you)",
+              "client A",
+              "Marketing Team Member",
             ].map((n, k) => (
               <div
                 key={n}

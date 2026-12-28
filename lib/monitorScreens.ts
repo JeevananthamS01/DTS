@@ -1,9 +1,9 @@
 export const clients = [
-    ["Sample client A", "SEO", "Active", "Follow up Mon"],
-    ["Sample client B", "Meta ads", "Proposal", "Call today"],
-    ["Sample client C", "Website", "Active", "Review Fri"],
-    ["Sample client D", "Branding", "New lead", "Send quote"],
-    ["Sample client E", "Social media", "Active", "Report due"],
+    ["client A", "SEO", "Active", "Follow up Mon"],
+    ["client B", "Meta ads", "Proposal", "Call today"],
+    ["client C", "Website", "Active", "Review Fri"],
+    ["client D", "Branding", "New lead", "Send quote"],
+    ["client E", "Social media", "Active", "Report due"],
 ];
 const code = ['import Hero from "@/components/Hero";', "", "export default function Page() {", "  return (", '    <main className="bg-black">', '      <Hero title="Dazzle Tech" />', "      <Services />", "    </main>", "  );", "}"];
 
