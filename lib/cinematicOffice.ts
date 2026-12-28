@@ -7,6 +7,8 @@ export type OfficeCabin = {
     title: string;
     image: string;
     teamMember?: string;
+    liveUrl?: string;
+    status?: "Live" | "Demo";
   }[];
 };
 export const officeCabins: OfficeCabin[] = [
@@ -25,27 +27,27 @@ export const officeCabins: OfficeCabin[] = [
     work: [
       {
         title: "Logo Design",
-        image: "/logo/logo-2.jpg",
+        image: "/logo/logo-2.webp",
         teamMember: "Bala Vignesh",
       },
       {
         title: "Broucher design",
-        image: "/flyers/flyers.png",
+        image: "/flyers/flyers.webp",
         teamMember: "Subhash",
       },
       {
         title: "Poster design",
-        image: "/images/office-work/creative-03.webp",
+        image: "/flyers/poster.webp",
         teamMember: "Member Name 3",
       },
       {
         title: "Packaging design",
-        image: "/packages/package-1.png",
+        image: "/packages/package-1.webp",
         teamMember: "Member Name 4",
       },
       {
         title: "Visiting Card Design",
-        image: "/visiting-card/card-1.jpeg",
+        image: "/visiting-card/card-1.webp",
         teamMember: "Member Name 4",
       },
     ],
@@ -53,13 +55,34 @@ export const officeCabins: OfficeCabin[] = [
   {
     id: "03",
     title: "Website Development",
-    description: "Responsive websites and digital platforms built with thoughtful user experience, reliable engineering and performance in mind.",
+    description:
+      "Responsive websites and digital platforms built with thoughtful user experience, reliable engineering and performance in mind.",
     href: "/web-design",
     work: [
-      { title: "E-commerce", image: "/proj/proj-1.webp" },
-      { title: "Dynamic websites", image: "/proj/proj-2.webp" },
-      { title: "Landing pages", image: "/proj/proj-3.jpg" },
-      { title: "E-commerce", image: "/proj/proj-4.webp" },
+      {
+        title: "Sirukai",
+        image: "/proj/proj-1.webp",
+        liveUrl: "https://sirukai.com",
+        status: "Live",
+      },
+      {
+        title: "Abarnas Boutique",
+        image: "/proj/proj-2.webp",
+        liveUrl: "https://abarnasboutique.com",
+        status: "Live",
+      },
+      {
+        title: "M&M Construction",
+        image: "/proj/proj-3.jpg",
+        liveUrl: "https://mmconstructionandenterprises.com",
+        status: "Live",
+      },
+      {
+        title: "DPIXEL",
+        image: "/proj/proj-4.webp",
+        liveUrl: "https://dpixel.dazzletechsolution.in",
+        status: "Demo",
+      },
     ],
   },
   {

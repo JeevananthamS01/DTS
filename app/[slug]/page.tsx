@@ -26,3 +26,5 @@ export default async function DynamicPage({ params }: PageProps) {
   if (!page) notFound();
   return <ContentPageTemplate page={page} />;
 }
+
+

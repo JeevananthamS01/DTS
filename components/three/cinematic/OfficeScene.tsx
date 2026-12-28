@@ -524,11 +524,11 @@ export function mountOffice(host: HTMLElement, o: Opts) {
     ctx.textBaseline = "middle";
 
     ctx.fillStyle = "#f5ede7";
-    ctx.font = "600 66px Arial";
+    ctx.font = "700 100px Manrope, Arial, sans-serif";
     ctx.fillText("LET'S GROW", 512, 205);
 
     ctx.fillStyle = "#F30C5A";
-    ctx.font = "700 86px Arial";
+    ctx.font = "700 100px Manrope, Arial, sans-serif";
     ctx.fillText("TOGETHER", 512, 310);
   });
 
@@ -650,7 +650,7 @@ export function mountOffice(host: HTMLElement, o: Opts) {
     arm(128, 48, 128, 30);
     dot("#F30C5A", 128, 26, 14);
 
-    shape("#000", 48, 52, 160, 126, 48);
+    shape("#F4F1E9", 48, 52, 160, 126, 48);
     shape("#14161c", 66, 76, 124, 80, 30);
 
     dot("#F30C5A", 101, 110, 12);
@@ -673,11 +673,11 @@ export function mountOffice(host: HTMLElement, o: Opts) {
       arm(172, 218, 204, 252);
     }
 
-    shape("#000", 78, 188, 100, 108, 44);
+    shape("#F4F1E9", 78, 188, 100, 108, 44);
 
     // D logo on robot chest, followed by TS
     if (dMarkReady) {
-      gc.drawImage(dMarkCanvas, 82, 195, 92, 92);
+      gc.drawImage(dMarkCanvas, 85, 200, 92, 92);
     }
 
     gc.fillStyle = "#F30C5A";
@@ -685,7 +685,7 @@ export function mountOffice(host: HTMLElement, o: Opts) {
     gc.textAlign = "center";
     gc.textBaseline = "alphabetic";
 
-    shape("#000", 100, 298, 56, 18, 9);
+    shape("#F4F1E9", 100, 298, 56, 18, 9);
 
     dot("#F30C5A", 128, 334, pose === "walk" ? 16 + Math.sin(t * 20) * 4 : 11);
 

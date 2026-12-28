@@ -83,7 +83,7 @@ export const pages: Page[] = [
     "Web applications:Portals and dashboards.|Integrations:Connect the tools you already use.|Automation:Remove repetitive manual steps.|Support:Maintenance after launch.",
   ),
   createPage(
-    "graphic-design-company-in-coimbatore",
+    "graphic-design",
     "Graphic design",
     "service",
     "Graphic design company in Coimbatore",
