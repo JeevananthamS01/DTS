@@ -8,9 +8,28 @@ export function createRobot(badge: T.Texture) {
     const body = new T.Group();
     group.add(body);
 
-    const shell = new T.MeshStandardMaterial({ color: 0xf4f1e9, roughness: 0.22, metalness: 0.25 });
-    const screen = new T.MeshStandardMaterial({ color: 0x14161c, roughness: 0.1, metalness: 0.6 });
+    const gloss = (color: number, roughness: number, metalness: number) =>
+        new T.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: 1, clearcoatRoughness: 0.12 });
+    const shell = gloss(0xf4f1e9, 0.28, 0.15);
+    const screen = gloss(0x101218, 0.08, 0.7);
+    const trim = gloss(0x9a9aa6, 0.22, 0.85);
     const pink = new T.MeshBasicMaterial({ color: 0xf30c5a });
+
+    // soft round gradient, reused for the glows and the floor shadow
+    const soft = document.createElement("canvas");
+    soft.width = soft.height = 128;
+    const g = soft.getContext("2d")!;
+    const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, "rgba(255,255,255,1)");
+    fade.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 128, 128);
+    const softMap = new T.CanvasTexture(soft);
+    const haze = (color: number, opacity: number, additive = true) =>
+        new T.MeshBasicMaterial({
+            map: softMap, color, opacity, transparent: true, depthWrite: false,
+            blending: additive ? T.AdditiveBlending : T.NormalBlending,
+        });
 
     const add = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, p: T.Object3D = body) => {
         const mesh = new T.Mesh(g, m);
@@ -26,6 +45,21 @@ export function createRobot(badge: T.Texture) {
     ball(0.21, screen, 0, 0.75, 0.085).scale.set(1.08, 0.72, 0.85);
     const eyes = [-0.075, 0.075].map((x) => ball(0.03, pink, x, 0.775, 0.265));
     add(new T.TorusGeometry(0.05, 0.008, 8, 24, Math.PI), pink, 0, 0.73, 0.265).rotation.z = Math.PI;
+    // panel seams, ear pods and glow
+    for (const x of [-0.17, 0.17]) {
+        const seam = add(new T.TorusGeometry(0.203, 0.004, 8, 64), trim, x, 0.76, 0);
+        seam.rotation.y = Math.PI / 2;
+        seam.scale.y = 0.92;
+    }
+    for (const x of [-0.075, 0.075]) add(new T.PlaneGeometry(0.14, 0.11), haze(0xf30c5a, 0.55), x, 0.775, 0.272);
+    for (const x of [-0.3, 0.3]) add(new T.TorusGeometry(0.075, 0.01, 12, 32), trim, x, 0.76, 0).rotation.y = Math.PI / 2;
+    add(new T.PlaneGeometry(0.55, 0.16), haze(0xf30c5a, 0.35), 0, 1.06, 0);
+    // collar and belt
+    for (const [y, r] of [[0.555, 0.095], [0.27, 0.164]]) {
+        const ring = add(new T.TorusGeometry(r, 0.012, 12, 48), trim, 0, y, 0);
+        ring.rotation.x = Math.PI / 2;
+        ring.scale.y = 0.85;
+    }
     // halo and side caps
     add(new T.TorusGeometry(0.17, 0.014, 12, 48), pink, 0, 1.06, 0).rotation.x = Math.PI / 2;
     for (const x of [-0.29, 0.29]) add(new T.CylinderGeometry(0.06, 0.06, 0.05, 32), pink, x, 0.76, 0).rotation.z = Math.PI / 2;
@@ -43,9 +77,16 @@ export function createRobot(badge: T.Texture) {
         arm.position.set(s * 0.19, 0.45, 0);
         body.add(arm);
         add(new T.CapsuleGeometry(0.035, 0.14, 6, 16), shell, 0, -0.11, 0, arm);
-        ball(0.055, pink, 0, -0.23, 0, arm);
+        ball(0.065, shell, 0, 0, 0, arm); // shoulder
+        add(new T.TorusGeometry(0.038, 0.008, 8, 24), pink, 0, -0.17, 0, arm).rotation.x = Math.PI / 2;
+        ball(0.055, screen, 0, -0.23, 0, arm); // hand
         return arm;
     });
+
+    // floor shadow (the guide's origin sits 0.62 above the floor)
+    const shadow = add(new T.PlaneGeometry(0.7, 0.5), haze(0x000000, 0.6, false), 0, -0.6, 0, group);
+    shadow.rotation.x = -Math.PI / 2;
+    add(new T.PlaneGeometry(0.3, 0.3), haze(0xf30c5a, 0.6), 0, 0.02, 0.02);
 
     const update = (pose: Pose, t: number, camera: T.Camera) => {
         group.rotation.y = Math.atan2(camera.position.x - group.position.x, camera.position.z - group.position.z);
@@ -56,6 +97,7 @@ export function createRobot(badge: T.Texture) {
             pose === "wave" ? 2.5 + Math.sin(t * 7) * 0.3 : pose === "point" ? 1.7 : 0.4 - Math.sin(t * 8) * 0.15;
         const blink = t % 4 > 3.85 ? 0.15 : 1;
         eyes.forEach((e) => (e.scale.y = blink));
+        shadow.scale.setScalar(1 - (body.position.y - 0.05) * 2);
         flame.scale.y = (pose === "walk" ? 1.5 : 1) + Math.sin(t * 20) * 0.15;
     };
 
